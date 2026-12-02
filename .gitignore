@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.zip
+# PDFs de prueba y carpetas generadas
+pdfs_prueba/
+*_para_IA/
+*_para_IA_*/

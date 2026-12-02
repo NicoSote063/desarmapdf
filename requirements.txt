@@ -1,0 +1,5 @@
+# Librerías que usa el programa
+pymupdf==2.2.*        # lectura de PDF, análisis de diseño (pymupdf4llm) y OCR con Tesseract integrado
+customtkinter==6.0.*  # ventana
+tkinterdnd2==0.7.*    # arrastrar y soltar
+openpyxl==3.1.*       # tablas a Excel

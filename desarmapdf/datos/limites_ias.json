@@ -1,0 +1,77 @@
+{
+  "version_esquema": 1,
+  "actualizado": "2026-12-02",
+  "nota": "Límites de subida de archivos de cada IA. Cambian seguido: este archivo se actualiza en GitHub y el programa lo descarga al abrir. Los valores de 'contexto_tokens' son aproximados y dependen del plan.",
+  "tokens": {
+    "caracteres_por_token": 3.6,
+    "tokens_por_pagina_sin_texto": 1500,
+    "palabras_por_pagina_sin_texto": 350
+  },
+  "ias": {
+    "claude": {
+      "nombre": "Claude",
+      "producto": "claude.ai (chat)",
+      "verificado": "2026-12-02",
+      "fuente": "https://support.claude.com/en/articles/8241126-uploading-files-to-claude",
+      "pdf_max_mb": 500,
+      "pdf_max_paginas": 1000,
+      "pdf_paginas_con_imagenes": 100,
+      "tokens_imagen_por_pagina": 1568,
+      "archivos_por_conversacion": 20,
+      "contexto_tokens": 200000,
+      "proyecto_max_mb": 30,
+      "tokens_por_parte": 80000,
+      "notas": [
+        "En PDFs de hasta 100 páginas Claude lee el texto y además mira cada página como imagen (gráficas, tablas, escaneos).",
+        "En PDFs de 101 a 1000 páginas solo lee el texto: no ve imágenes ni páginas escaneadas.",
+        "En Proyectos el límite es 30 MB por archivo y se extrae solo el texto."
+      ]
+    },
+    "chatgpt": {
+      "nombre": "ChatGPT",
+      "producto": "chatgpt.com",
+      "verificado": "2026-12-02",
+      "fuente": "https://help.openai.com/en/articles/8555545-file-uploads-faq",
+      "pdf_max_mb": 512,
+      "tokens_max_archivo": 2000000,
+      "archivos_por_mensaje": 20,
+      "contexto_tokens": 128000,
+      "tokens_por_parte": 80000,
+      "notas": [
+        "Con archivos grandes ChatGPT no lee todo de una vez: busca los fragmentos que parecen relevantes para tu pregunta.",
+        "Lo que pase de unos 2 millones de tokens por documento se ignora sin aviso.",
+        "Puede que no lea las páginas escaneadas dentro de un PDF."
+      ]
+    },
+    "gemini": {
+      "nombre": "Gemini",
+      "producto": "gemini.google.com",
+      "verificado": "2026-12-02",
+      "fuente": "https://ai.google.dev/gemini-api/docs/document-processing",
+      "pdf_max_mb": 100,
+      "pdf_max_paginas": 1000,
+      "tokens_imagen_por_pagina": 258,
+      "archivos_por_mensaje": 10,
+      "contexto_tokens": 1000000,
+      "tokens_por_parte": 400000,
+      "notas": [
+        "Gemini mira cada página del PDF como imagen, así que ve gráficas y escaneos en todo el documento.",
+        "El contexto de 1 millón de tokens es de los planes de pago; en el gratuito es menor."
+      ]
+    },
+    "notebooklm": {
+      "nombre": "NotebookLM",
+      "producto": "notebooklm.google.com",
+      "verificado": "2026-12-02",
+      "fuente": "https://support.google.com/notebooklm/answer/16269187",
+      "fuente_max_mb": 200,
+      "fuente_max_palabras": 500000,
+      "fuentes_por_cuaderno": 50,
+      "tokens_por_parte": 450000,
+      "notas": [
+        "Cada archivo es una 'fuente'. Si el documento es muy largo, sube cada parte como una fuente distinta.",
+        "NotebookLM busca en las fuentes para responder; es bueno para documentos muy largos."
+      ]
+    }
+  }
+}

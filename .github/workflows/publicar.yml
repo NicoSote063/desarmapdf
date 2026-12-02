@@ -1,0 +1,44 @@
+name: Publicar versión
+
+# Se ejecuta al subir una etiqueta de versión, por ejemplo:  git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  exe-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Comprobar que la etiqueta coincide con la versión del programa
+        shell: bash
+        run: |
+          VERSION=$(python -c "import desarmapdf; print(desarmapdf.__version__)")
+          if [ "v$VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "La etiqueta es ${GITHUB_REF_NAME} pero desarmapdf/__init__.py dice $VERSION"; exit 1
+          fi
+      - name: Ejecutar pruebas
+        run: python -m pytest -q
+      - name: Crear el .exe
+        run: pyinstaller DesarmaPDF.spec --noconfirm
+      - name: Comprimir
+        shell: pwsh
+        run: Compress-Archive -Path dist/DesarmaPDF -DestinationPath "DesarmaPDF-${env:GITHUB_REF_NAME}-windows.zip"
+      - name: Publicar en GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "DesarmaPDF-${GITHUB_REF_NAME}-windows.zip" \
+            --title "DesarmaPDF $GITHUB_REF_NAME" \
+            --notes "Descarga el .zip, descomprímelo y abre DesarmaPDF/DesarmaPDF.exe. Si Windows muestra «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas» (el programa no está firmado digitalmente)." \
+            --generate-notes

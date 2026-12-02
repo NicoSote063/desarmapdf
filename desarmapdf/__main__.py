@@ -1,0 +1,46 @@
+"""Punto de entrada.
+
+- `python -m desarmapdf` abre la ventana.
+- `python -m desarmapdf ARCHIVO.pdf [opciones]` usa la línea de comandos.
+- `DesarmaPDF.exe` abre la ventana (si recibe un PDF, por ejemplo al soltarlo sobre el ícono, lo carga).
+- `DesarmaPDF.exe --cli ARCHIVO.pdf [opciones]` usa la línea de comandos desde el .exe.
+"""
+
+import multiprocessing
+import sys
+
+
+def _consola_del_exe() -> None:
+    """El .exe no tiene consola propia: se conecta a la de quien lo llamó para poder imprimir."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        if ctypes.windll.kernel32.AttachConsole(-1):
+            sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")  # noqa: SIM115
+            sys.stderr = sys.stdout
+    except Exception:
+        pass
+
+
+def main() -> int:
+    multiprocessing.freeze_support()
+    congelado = getattr(sys, "frozen", False)
+    if congelado and len(sys.argv) > 1 and sys.argv[1] == "--cli":
+        _consola_del_exe()
+        del sys.argv[1]
+        from .cli import main as cli_main
+
+        return cli_main()
+    if len(sys.argv) > 1 and not congelado:
+        from .cli import main as cli_main
+
+        return cli_main()
+    from .gui import main as gui_main
+
+    return gui_main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

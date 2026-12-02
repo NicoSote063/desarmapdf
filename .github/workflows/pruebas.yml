@@ -1,0 +1,24 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Descargar datos de OCR (para probar también el OCR)
+        run: python -c "from desarmapdf import ocr; ocr.descargar_idiomas('rapido')"
+      - name: Revisar que los límites de las IAs sean JSON válido
+        run: python -c "import json; json.load(open('desarmapdf/datos/limites_ias.json', encoding='utf-8'))"
+      - name: Ejecutar pruebas
+        run: python -m pytest -q
