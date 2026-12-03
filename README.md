@@ -114,6 +114,7 @@ Estructura:
 | `desarmapdf/partes.py` | División por tamaño respetando capítulos |
 | `desarmapdf/paquete.py` | Arma la carpeta: LEEME, guía, partes, tablas, PDF partido, manifiesto |
 | `desarmapdf/gui.py` / `cli.py` | Ventana y línea de comandos |
+| `desarmapdf/pantalla_de_carga.py` | Logo de Sotelo Industries mientras el programa arranca |
 | `desarmapdf/ocr.py` | Descarga y activación de los datos de idioma de Tesseract |
 | `desarmapdf/actualizaciones.py` | Aviso de versión nueva (GitHub Releases) |
 

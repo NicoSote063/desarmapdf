@@ -522,12 +522,15 @@ def _preparar_salida_estandar():
         sys.stderr = sys.stderr or nulo
 
 
-def main() -> int:
+def main(carga=None) -> int:
+    """Abre la ventana. `carga` es la pantalla de carga (pantalla_de_carga.py), si ya se está mostrando."""
     _preparar_salida_estandar()
     ctk.set_appearance_mode("system")
     tema = recurso("datos/marca/tema.json")  # tema de Sotelo Industries
     ctk.set_default_color_theme(str(tema) if tema.exists() else "blue")
     app = App()
+    if carga is not None:
+        carga.entregar(app)
     if len(sys.argv) > 1 and Path(sys.argv[1]).suffix.lower() == ".pdf":
         app.after(300, lambda: app._cargar(Path(sys.argv[1])))
     app.mainloop()

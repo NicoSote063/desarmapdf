@@ -49,9 +49,15 @@ def main() -> int:
         from .cli import main as cli_main
 
         return cli_main()
+    # El logo de Sotelo Industries se ve mientras se importan las librerías pesadas de la ventana
+    from . import NOMBRE
+    from .pantalla_de_carga import PantallaDeCarga
+    from .rutas import recurso
+
+    carga = PantallaDeCarga(NOMBRE, recurso("datos/marca"))
     from .gui import main as gui_main
 
-    return gui_main()
+    return gui_main(carga)
 
 
 if __name__ == "__main__":

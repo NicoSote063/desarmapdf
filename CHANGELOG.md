@@ -2,6 +2,10 @@
 
 Cada sección `## vX.Y.Z` se usa como nota de la versión al publicarla en GitHub Releases.
 
+## Sin publicar
+
+- **Pantalla de carga** con el logo de Sotelo Industries mientras el programa arranca.
+
 ## v0.1.1 — 2026-12-03
 
 - **Tokens más claros en el diagnóstico.** Ahora compara lo que cuesta el texto del paquete (.md) con lo que
