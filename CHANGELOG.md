@@ -2,9 +2,10 @@
 
 Cada sección `## vX.Y.Z` se usa como nota de la versión al publicarla en GitHub Releases.
 
-## Sin publicar
+## v0.1.2 — 2026-12-03
 
-- **Pantalla de carga** con el logo de Sotelo Industries mientras el programa arranca.
+- **Pantalla de carga** con el logo de Sotelo Industries mientras el programa arranca, en lugar de
+  esperar sin ver nada hasta que aparece la ventana.
 
 ## v0.1.1 — 2026-12-03
 

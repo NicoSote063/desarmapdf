@@ -1,6 +1,6 @@
 """DesarmaPDF: prepara PDFs largos para analizarlos con IAs (Claude, ChatGPT, Gemini, NotebookLM)."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 NOMBRE = "DesarmaPDF"
 REPO_GITHUB = "NicoSote063/desarmapdf"
 MARCA = "Sotelo Industries"
