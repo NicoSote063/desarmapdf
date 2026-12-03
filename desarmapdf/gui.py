@@ -7,7 +7,9 @@ import queue
 import subprocess
 import sys
 import threading
+import tkinter
 import traceback
+import warnings
 import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -197,10 +199,32 @@ class App(ctk.CTk, _BASE_DND):
         # Pie
         pie = ctk.CTkFrame(self, fg_color="transparent")
         pie.grid(row=2, column=0, sticky="ew", padx=20, pady=(2, 8))
+        self._firma(pie).pack(side="left", padx=(0, 14))
         self.lbl_pie = ctk.CTkLabel(pie, text=self._texto_pie(), text_color=GRIS, font=ctk.CTkFont(size=12))
         self.lbl_pie.pack(side="left")
         self.lbl_version = ctk.CTkLabel(pie, text="", text_color=COLORES["dividir"], font=ctk.CTkFont(size=12, underline=True), cursor="hand2")
         self.lbl_version.pack(side="right")
+
+    def _firma(self, contenedor) -> ctk.CTkLabel:
+        """Símbolo y nombre de Sotelo Industries. Usa el PNG nativo de Tk para no depender de Pillow."""
+        modo = "oscuro" if ctk.get_appearance_mode() == "Dark" else "claro"
+        ruta = recurso(f"datos/marca/sotelo_simbolo_{modo}.png")
+        imagen = None
+        if ruta.exists():
+            try:
+                imagen = tkinter.PhotoImage(master=self, file=str(ruta))  # 40 px de alto
+                if ctk.ScalingTracker.get_window_scaling(self) < 1.75:
+                    imagen = imagen.subsample(2)
+            except tkinter.TclError:
+                imagen = None
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # aviso de CustomTkinter por no usar CTkImage
+            firma = ctk.CTkLabel(
+                contenedor, text="  Sotelo Industries" if imagen else "Sotelo Industries", image=imagen,
+                compound="left", text_color=GRIS, font=ctk.CTkFont(size=12, weight="bold"),
+            )
+        firma.imagen = imagen  # Tk borra la imagen si nadie guarda una referencia
+        return firma
 
     def _texto_pie(self) -> str:
         return f"{NOMBRE} {__version__} · Límites de las IAs revisados el {self.limites.get('actualizado', '?')}"
@@ -484,7 +508,8 @@ def _preparar_salida_estandar():
 def main() -> int:
     _preparar_salida_estandar()
     ctk.set_appearance_mode("system")
-    ctk.set_default_color_theme("blue")
+    tema = recurso("datos/marca/tema.json")  # tema de Sotelo Industries
+    ctk.set_default_color_theme(str(tema) if tema.exists() else "blue")
     app = App()
     if len(sys.argv) > 1 and Path(sys.argv[1]).suffix.lower() == ".pdf":
         app.after(300, lambda: app._cargar(Path(sys.argv[1])))

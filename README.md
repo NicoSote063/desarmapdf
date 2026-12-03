@@ -131,3 +131,14 @@ Estructura:
 ## Licencia
 
 [AGPL-3.0](LICENSE), la misma licencia de [PyMuPDF](https://github.com/pymupdf/PyMuPDF), la librería principal.
+
+---
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/sotelo-logo-oscuro.png">
+    <img src="docs/marca/sotelo-logo-claro.png" alt="Sotelo Industries" width="240">
+  </picture>
+  <br>
+  <sub>Una herramienta de Sotelo Industries</sub>
+</p>
