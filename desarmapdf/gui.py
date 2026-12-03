@@ -20,7 +20,15 @@ from . import NOMBRE, __version__, ocr
 from .actualizaciones import buscar_version_nueva
 from .diagnostico import diagnosticar
 from .extraccion import Cancelado, OpcionesExtraccion
-from .limites import actualizar_limites, cargar_limites, evaluar, nombres_ias, tokens_por_parte
+from .limites import (
+    actualizar_limites,
+    cargar_limites,
+    comparar_tokens,
+    describir_partes,
+    evaluar,
+    nombres_ias,
+    tokens_por_parte,
+)
 from .paquete import GUIA, Opciones, desarmar
 from .rutas import carpeta_usuario, recurso
 
@@ -33,11 +41,12 @@ except Exception:  # sin arrastrar y soltar, la ventana sigue funcionando con el
     DND_FILES = None
     _BASE_DND = object
 
+# Estados con los colores de Sotelo Industries (versión de fondo claro: texto blanco legible en ambos modos)
 COLORES = {
-    "ok": ("#1f7a3d", "#2e9e55"),
-    "parcial": ("#a35f00", "#c98a1c"),
-    "dividir": ("#1d5fa8", "#3b7fd0"),
-    "no": ("#b3261e", "#d2463d"),
+    "ok": ("#0F7A55", "#0F7A55"),
+    "parcial": ("#8A5A00", "#8A5A00"),
+    "dividir": ("#2F55E0", "#2F55E0"),
+    "no": ("#C42B2B", "#C42B2B"),
 }
 GRIS = ("#5f6368", "#a0a4a8")
 REGISTRO = "registro_errores.txt"
@@ -120,7 +129,9 @@ class App(ctk.CTk, _BASE_DND):
         self.lbl_archivo = ctk.CTkLabel(self.marco_diag, text="", font=ctk.CTkFont(size=16, weight="bold"), anchor="w")
         self.lbl_archivo.grid(row=0, column=0, columnspan=2, sticky="ew", padx=14, pady=(12, 0))
         self.lbl_resumen = ctk.CTkLabel(self.marco_diag, text="", text_color=GRIS, anchor="w", justify="left", wraplength=780)
-        self.lbl_resumen.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 8))
+        self.lbl_resumen.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 4))
+        self.lbl_tokens = ctk.CTkLabel(self.marco_diag, text="", anchor="w", justify="left", wraplength=780)
+        self.lbl_tokens.grid(row=2, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 8))
         self.filas_veredicto = []
 
         # Opciones
@@ -135,8 +146,8 @@ class App(ctk.CTk, _BASE_DND):
         ctk.CTkOptionMenu(self.marco_opc, values=nombres, variable=self.var_ia, command=lambda _v: self._actualizar_tamano_parte()).grid(
             row=1, column=1, sticky="w", padx=6, pady=4
         )
-        self.lbl_parte = ctk.CTkLabel(self.marco_opc, text="", text_color=GRIS)
-        self.lbl_parte.grid(row=1, column=2, sticky="w", padx=6)
+        self.lbl_parte = ctk.CTkLabel(self.marco_opc, text="", text_color=GRIS, anchor="w", justify="left", wraplength=440)
+        self.lbl_parte.grid(row=1, column=2, sticky="ew", padx=(6, 14))
 
         ctk.CTkLabel(self.marco_opc, text="Formato del texto").grid(row=2, column=0, sticky="w", padx=14, pady=4)
         self.var_formato = ctk.StringVar(value=".md (recomendado)")
@@ -364,7 +375,8 @@ class App(ctk.CTk, _BASE_DND):
         if d.con_graficos:
             extra += f"\nPáginas con gráficos o imágenes: {self._rangos(d.con_graficos)}"
         self.lbl_resumen.configure(text=d.resumen() + extra)
-        for i, v in enumerate(evaluar(d, self.limites), start=2):
+        self.lbl_tokens.configure(text=comparar_tokens(d, self.limites))
+        for i, v in enumerate(evaluar(d, self.limites), start=3):
             insignia = ctk.CTkLabel(
                 self.marco_diag, text=f"  {v.nombre}: {v.etiqueta}  ", fg_color=COLORES[v.estado],
                 text_color="white", corner_radius=6, font=ctk.CTkFont(weight="bold"),
@@ -431,6 +443,7 @@ class App(ctk.CTk, _BASE_DND):
         self.lbl_pie.configure(text=self._texto_pie() + " (actualizados)")
         if self.diag is not None and not self.trabajando:
             self._mostrar_diagnostico()
+            self._actualizar_tamano_parte()
 
     def _msg_version(self, version):
         etiqueta, url = version
@@ -443,8 +456,12 @@ class App(ctk.CTk, _BASE_DND):
         return next((k for k, v in self.ias.items() if v == nombre), "claude")
 
     def _actualizar_tamano_parte(self):
-        tokens = tokens_por_parte(self._clave_ia(), self.limites)
-        self.lbl_parte.configure(text=f"partes de hasta ~{_fmt(tokens)} tokens (≈{_fmt(tokens / 1500)} páginas)")
+        tope = tokens_por_parte(self._clave_ia(), self.limites)
+        if self.diag is not None:
+            texto = describir_partes(self.diag, tope)
+        else:
+            texto = f"Tope por parte: {_fmt(tope)} tokens."
+        self.lbl_parte.configure(text=texto)
 
     def _boton_principal(self):
         if self.trabajando:

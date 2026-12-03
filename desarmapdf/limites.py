@@ -7,6 +7,7 @@ más reciente desde GitHub, así se pueden actualizar sin publicar una versión 
 from __future__ import annotations
 
 import json
+import math
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -96,10 +97,53 @@ def _pags(n: int, singular: str = "", plural: str = "") -> str:
     return f"{texto} {adjetivo}".strip()
 
 
+def tokens_pdf_original(d: Diagnostico, ia: str, lim: dict) -> int:
+    """Tokens aproximados que gasta la IA al recibir el PDF original (texto + imagen de cada página si la mira)."""
+    if ia == "claude":
+        if d.paginas <= lim.get("pdf_paginas_con_imagenes", 100):
+            return d.tokens_texto + d.paginas * lim.get("tokens_imagen_por_pagina", 1568)
+        return d.tokens_texto  # con más páginas solo lee el texto
+    if ia == "gemini":
+        return d.tokens_texto + d.paginas * lim.get("tokens_imagen_por_pagina", 258)
+    return d.tokens_texto
+
+
+def comparar_tokens(d: Diagnostico, limites: dict | None = None) -> str:
+    """Una línea que compara lo que cuesta el texto del paquete con el PDF original en Claude."""
+    limites = limites or cargar_limites()
+    texto = f"Texto del paquete (.md): ~{_fmt(d.tokens_texto)} tokens"
+    claude = limites["ias"].get("claude")
+    if not claude or d.paginas > claude.get("pdf_max_paginas", 1000):
+        return texto + "."
+    original = tokens_pdf_original(d, "claude", claude)
+    if original > d.tokens_texto:
+        veces = f"{original / max(1, d.tokens_texto):.1f}".replace(".", ",")
+        detalle = f"lee el texto y además mira cada página como imagen: ~{veces} veces más"
+    else:
+        detalle = "con más de 100 páginas solo lee el texto"
+    return f"{texto} · PDF original en Claude: ~{_fmt(original)} tokens ({detalle})."
+
+
+def describir_partes(d: Diagnostico, tope: int) -> str:
+    """Explica el tope de las partes con la densidad real de este PDF (no un promedio genérico)."""
+    densidad = d.tokens_texto / max(1, d.paginas)  # tokens por página de este documento
+    if d.tokens_texto <= tope:
+        return (
+            f"Este PDF (~{_fmt(d.tokens_texto)} tokens) cabe en una sola parte: no se divide "
+            f"(tope por parte: {_fmt(tope)} tokens)."
+        )
+    n = math.ceil(d.tokens_texto / tope)
+    paginas = tope / densidad if densidad else d.paginas
+    return (
+        f"Se dividirá en unas {n} partes de hasta {_fmt(tope)} tokens "
+        f"(≈{_fmt(paginas)} páginas de este PDF cada una). Dividir no agrega tokens: es el mismo texto en trozos."
+    )
+
+
 def _evaluar_claude(d: Diagnostico, lim: dict) -> Veredicto:
     v = Veredicto("claude", lim["nombre"], OK, notas=list(lim.get("notas", [])))
     max_img = lim["pdf_paginas_con_imagenes"]
-    tokens = d.tokens_texto + (d.paginas * lim["tokens_imagen_por_pagina"] if d.paginas <= max_img else 0)
+    tokens = tokens_pdf_original(d, "claude", lim)
     if d.tamano_mb > lim["pdf_max_mb"]:
         v.estado = NO_SUBE
         v.motivos.append(f"Pesa {d.tamano_mb:.0f} MB y el máximo es {lim['pdf_max_mb']} MB.")
@@ -125,7 +169,10 @@ def _evaluar_claude(d: Diagnostico, lim: dict) -> Veredicto:
                 f"no verá las gráficas o imágenes de {_pags(len(d.con_graficos))}."
             )
     if v.estado == OK:
-        v.motivos.append("Cabe completo y Claude puede ver también las imágenes.")
+        v.motivos.append(
+            f"Cabe completo (~{_fmt(tokens)} de ~{_fmt(lim['contexto_tokens'])} tokens, contando la imagen de cada "
+            "página) y Claude puede ver también las imágenes."
+        )
         v.que_subir.append("El PDF original, directamente.")
     else:
         v.que_subir.append("00_LEEME_PARA_LA_IA.md primero.")
@@ -180,7 +227,7 @@ def _evaluar_chatgpt(d: Diagnostico, lim: dict) -> Veredicto:
 
 def _evaluar_gemini(d: Diagnostico, lim: dict) -> Veredicto:
     v = Veredicto("gemini", lim["nombre"], OK, notas=list(lim.get("notas", [])))
-    tokens = d.tokens_texto + d.paginas * lim.get("tokens_imagen_por_pagina", 258)
+    tokens = tokens_pdf_original(d, "gemini", lim)
     if d.tamano_mb > lim["pdf_max_mb"]:
         v.estado = NO_SUBE
         v.motivos.append(f"Pesa {d.tamano_mb:.0f} MB y el máximo es {lim['pdf_max_mb']} MB.")
@@ -191,7 +238,10 @@ def _evaluar_gemini(d: Diagnostico, lim: dict) -> Veredicto:
         v.estado = DIVIDIR
         v.motivos.append(f"Ocupa unos {_fmt(tokens)} tokens y caben unos {_fmt(lim['contexto_tokens'])}.")
     if v.estado == OK:
-        v.motivos.append("Cabe completo y Gemini ve también las imágenes de todas las páginas.")
+        v.motivos.append(
+            f"Cabe completo (~{_fmt(tokens)} de ~{_fmt(lim['contexto_tokens'])} tokens) y Gemini ve también "
+            "las imágenes de todas las páginas."
+        )
         v.que_subir.append("El PDF original, directamente.")
     else:
         v.que_subir.append("00_LEEME_PARA_LA_IA.md y 01_documento_completo.md, o las partes si no cabe.")

@@ -11,15 +11,27 @@ import sys
 
 
 def _consola_del_exe() -> None:
-    """El .exe no tiene consola propia: se conecta a la de quien lo llamó para poder imprimir."""
-    if sys.platform != "win32":
+    """El .exe no tiene consola propia.
+
+    Si la salida ya va a algún lado (`> archivo.txt`, una tubería), se usa tal cual. Si no, se conecta a la
+    consola de quien lo llamó para poder imprimir en pantalla.
+    """
+    for flujo in (sys.stdout, sys.stderr):
+        if flujo is not None:
+            try:
+                flujo.reconfigure(errors="replace")
+            except Exception:
+                pass
+    if sys.platform != "win32" or sys.stdout is not None:
         return
     try:
         import ctypes
 
         if ctypes.windll.kernel32.AttachConsole(-1):
-            sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")  # noqa: SIM115
-            sys.stderr = sys.stdout
+            consola = open("CONOUT$", "w", encoding="utf-8", errors="replace")  # noqa: SIM115
+            sys.stdout = consola
+            if sys.stderr is None:
+                sys.stderr = consola
     except Exception:
         pass
 

@@ -38,7 +38,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Novedades de esta versión: la sección "## vX.Y.Z …" de CHANGELOG.md
+          awk -v v="## $GITHUB_REF_NAME" '$0 == v || index($0, v " ") == 1 {f = 1; next} /^## /{f = 0} f' CHANGELOG.md > notas.md
+          {
+            cat notas.md
+            echo
+            echo "**Cómo instalar:** descarga el .zip, descomprímelo y abre \`DesarmaPDF/DesarmaPDF.exe\`. Si Windows muestra «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas» (el programa no está firmado digitalmente). Para actualizar, descomprime encima de la carpeta anterior."
+            echo
+            echo "*Una herramienta de Sotelo Industries.*"
+          } > notas_release.md
           gh release create "$GITHUB_REF_NAME" "DesarmaPDF-${GITHUB_REF_NAME}-windows.zip" \
             --title "DesarmaPDF $GITHUB_REF_NAME" \
-            --notes "Descarga el .zip, descomprímelo y abre DesarmaPDF/DesarmaPDF.exe. Si Windows muestra «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas» (el programa no está firmado digitalmente)." \
+            --notes-file notas_release.md \
             --generate-notes

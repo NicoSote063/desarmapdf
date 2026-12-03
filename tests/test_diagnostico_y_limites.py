@@ -62,3 +62,28 @@ def test_notebooklm_divide_por_palabras():
 def test_gemini_no_sube_sobre_100_mb():
     v = evaluar(_diag_falso(50, mb=150), cargar_limites())
     assert _estado(v, "gemini") == NO_SUBE
+
+
+def test_partes_cabe_en_una_sola():
+    from desarmapdf.limites import describir_partes
+
+    texto = describir_partes(_diag_falso(100, chars_por_pagina=1000), 80000)  # ~27.800 tokens
+    assert "cabe en una sola parte" in texto
+
+
+def test_partes_usa_la_densidad_del_pdf():
+    from desarmapdf.limites import describir_partes
+
+    d = _diag_falso(500, chars_por_pagina=3000)  # ~833 tokens por página, ~416.700 en total
+    texto = describir_partes(d, 80000)
+    assert "unas 6 partes" in texto
+    assert "≈96 páginas" in texto  # 80.000 / 833 (antes decía ≈53 con el promedio fijo de 1.500)
+
+
+def test_comparar_tokens_cuenta_las_imagenes_de_claude():
+    from desarmapdf.limites import comparar_tokens
+
+    corto = comparar_tokens(_diag_falso(59, chars_por_pagina=1650), cargar_limites())
+    assert "veces más" in corto  # texto ~27.000 + 59 páginas x 1.568 tokens de imagen
+    largo = comparar_tokens(_diag_falso(150, chars_por_pagina=1650), cargar_limites())
+    assert "solo lee el texto" in largo

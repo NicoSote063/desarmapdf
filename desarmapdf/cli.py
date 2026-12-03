@@ -6,10 +6,18 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import NOMBRE, __version__, ocr
+from . import FIRMA, NOMBRE, __version__, ocr
 from .diagnostico import diagnosticar
 from .extraccion import OpcionesExtraccion
-from .limites import actualizar_limites, cargar_limites, evaluar, nombres_ias
+from .limites import (
+    actualizar_limites,
+    cargar_limites,
+    comparar_tokens,
+    describir_partes,
+    evaluar,
+    nombres_ias,
+    tokens_por_parte,
+)
 from .paquete import Opciones, desarmar
 
 SIMBOLOS = {"ok": "[OK]", "parcial": "[!]", "dividir": "[PARTES]", "no": "[NO]"}
@@ -19,7 +27,7 @@ def _argumentos(argv):
     ias = list(nombres_ias().keys())
     p = argparse.ArgumentParser(
         prog="desarmapdf",
-        description=f"{NOMBRE} {__version__}: prepara un PDF largo para analizarlo con IAs.",
+        description=f"{NOMBRE} {__version__}: prepara un PDF largo para analizarlo con IAs. {FIRMA}.",
     )
     p.add_argument("pdf", type=Path, help="archivo PDF")
     p.add_argument("--diagnostico", action="store_true", help="solo revisar si se puede subir, sin generar archivos")
@@ -37,8 +45,9 @@ def _argumentos(argv):
     return p.parse_args(argv)
 
 
-def _imprimir_veredictos(diag, veredictos):
-    print(f"\n{diag.nombre}: {diag.resumen()}\n")
+def _imprimir_veredictos(diag, veredictos, limites):
+    print(f"\n{diag.nombre}: {diag.resumen()}")
+    print(comparar_tokens(diag, limites) + "\n")
     for v in veredictos:
         print(f"{SIMBOLOS[v.estado]:9} {v.nombre}: {v.etiqueta}")
         for m in v.motivos:
@@ -56,7 +65,8 @@ def main(argv=None) -> int:
 
     print("Revisando el PDF…")
     diag = diagnosticar(args.pdf, parametros_tokens=limites.get("tokens"))
-    _imprimir_veredictos(diag, evaluar(diag, limites))
+    _imprimir_veredictos(diag, evaluar(diag, limites), limites)
+    print(describir_partes(diag, args.tokens_por_parte or tokens_por_parte(args.ia, limites)) + "\n")
     if args.diagnostico:
         return 0
 

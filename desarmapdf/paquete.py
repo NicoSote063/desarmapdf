@@ -12,10 +12,10 @@ from typing import Callable
 
 import pymupdf
 
-from . import NOMBRE, __version__
+from . import MARCA, NOMBRE, __version__
 from .diagnostico import Diagnostico, diagnosticar
 from .extraccion import OpcionesExtraccion, PaginaExtraida, extraer
-from .limites import Veredicto, cargar_limites, evaluar, tokens_por_parte
+from .limites import Veredicto, _fmt, cargar_limites, comparar_tokens, evaluar, tokens_por_parte
 from .partes import Parte, crear_partes, dividir, inicios_de_capitulo
 
 LEEME = "00_LEEME_PARA_LA_IA"
@@ -145,7 +145,7 @@ def _leeme(diag, paginas, partes, ext, pdf_partes, archivos_tablas, fecha) -> st
         f"# Instrucciones para la IA: «{diag.nombre}»",
         "",
         f"Este paquete contiene el documento **{diag.nombre}** ({diag.paginas} páginas) convertido a texto "
-        f"por {NOMBRE} {__version__} el {fecha}. Léelo antes de responder.",
+        f"por {NOMBRE} {__version__} ({MARCA}) el {fecha}. Léelo antes de responder.",
         "",
         "## Cómo está organizado",
         "",
@@ -237,12 +237,27 @@ def _nombre_parte(pt: Parte, total: int, ext: str) -> str:
     return f"parte_{pt.indice:02d}_de_{total:02d}_{pt.rango}.{ext}"
 
 
-def _guia(carpeta, diag, veredictos, partes, pdf_partes, ext, limites, fecha) -> str:
+def _linea_partes(diag, partes, maximo) -> str:
+    total = sum(p.peso for p in partes)
+    if len(partes) <= 1:
+        return f"El texto (~{_fmt(total)} tokens) cabe en una sola parte (tope: {_fmt(maximo)} tokens), así que no se dividió."
+    return (
+        f"El texto (~{_fmt(total)} tokens) se dividió en {len(partes)} partes de hasta {_fmt(maximo)} tokens "
+        f"(≈{_fmt(diag.paginas / len(partes))} páginas cada una). Dividir no agrega tokens: es el mismo texto en trozos."
+    )
+
+
+def _guia(carpeta, diag, veredictos, partes, pdf_partes, ext, limites, fecha, maximo) -> str:
     L = [
         f"# Guía de uso: {diag.nombre}",
         "",
-        f"Preparado con {NOMBRE} {__version__} el {fecha}. {diag.resumen()}.",
+        f"Preparado con {NOMBRE} {__version__}, de {MARCA}, el {fecha}. {diag.resumen()}.",
         f"Límites de las IAs revisados el {limites.get('actualizado', '?')}.",
+        "",
+        "## Tokens",
+        "",
+        f"- {comparar_tokens(diag, limites)}",
+        f"- {_linea_partes(diag, partes, maximo)}",
         "",
         "## ¿Se puede subir el PDF tal cual?",
         "",
@@ -356,12 +371,13 @@ def desarmar(
         _leeme(diag, paginas, partes, ext, pdf_partes, archivos_tablas, fecha), encoding="utf-8"
     )
     (carpeta / GUIA).write_text(
-        _guia(carpeta, diag, veredictos, partes, pdf_partes, ext, limites, fecha), encoding="utf-8"
+        _guia(carpeta, diag, veredictos, partes, pdf_partes, ext, limites, fecha, maximo), encoding="utf-8"
     )
     archivos = [f"{LEEME}.{ext}", GUIA] + archivos
 
     manifiesto = {
         "programa": f"{NOMBRE} {__version__}",
+        "marca": MARCA,
         "fecha": fecha,
         "origen": {
             "archivo": diag.nombre,

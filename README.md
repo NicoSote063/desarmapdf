@@ -119,7 +119,8 @@ Estructura:
 
 ### Publicar una versión nueva
 
-1. Cambia `__version__` en `desarmapdf/__init__.py` (por ejemplo `0.2.0`).
+1. Cambia `__version__` en `desarmapdf/__init__.py` (por ejemplo `0.2.0`) y escribe las novedades en una
+   sección `## v0.2.0` de [CHANGELOG.md](CHANGELOG.md): esa sección será la nota de la versión.
 2. Haz commit, crea la etiqueta y súbela:
    ```powershell
    git tag v0.2.0
