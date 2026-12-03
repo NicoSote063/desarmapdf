@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import FIRMA, NOMBRE, __version__, ocr
+from .instrucciones import como_texto, instrucciones_de_resultado
 from .diagnostico import diagnosticar
 from .extraccion import OpcionesExtraccion
 from .limites import (
@@ -99,7 +100,8 @@ def main(argv=None) -> int:
 
     res = desarmar(args.pdf, opciones, progreso=progreso, diag=diag)
     print(f"\nListo: {res.carpeta}")
-    print(f"  {len(res.partes)} parte(s), {len(res.archivos)} archivos. Lee GUIA_DE_USO.md para saber qué subir.")
+    print(f"  {len(res.partes)} parte(s), {len(res.archivos)} archivos. La guía completa está en GUIA_DE_USO.md.\n")
+    print(como_texto(instrucciones_de_resultado(res, args.ia, limites)))
     return 0
 
 

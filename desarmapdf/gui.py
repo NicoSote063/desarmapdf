@@ -20,6 +20,7 @@ from . import NOMBRE, __version__, ocr
 from .actualizaciones import buscar_version_nueva
 from .diagnostico import diagnosticar
 from .extraccion import Cancelado, OpcionesExtraccion
+from .instrucciones import instrucciones_de_resultado
 from .limites import (
     actualizar_limites,
     cargar_limites,
@@ -188,6 +189,35 @@ class App(ctk.CTk, _BASE_DND):
             row=fila, column=2, sticky="e", padx=14, pady=(8, 12)
         )
 
+        # Qué hacer ahora: aparece al terminar, con los pasos para la IA elegida
+        self.ins = None
+        self.marco_pasos = ctk.CTkFrame(cuerpo, corner_radius=12, border_width=2, border_color=COLORES["dividir"])
+        self.marco_pasos.grid_columnconfigure(0, weight=1)
+        cab_pasos = ctk.CTkFrame(self.marco_pasos, fg_color="transparent")
+        cab_pasos.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 2))
+        ctk.CTkLabel(cab_pasos, text="Qué hacer ahora con la carpeta", font=ctk.CTkFont(size=16, weight="bold")).pack(side="left")
+        self.var_ia_pasos = ctk.StringVar(value=self.var_ia.get())
+        ctk.CTkSegmentedButton(
+            cab_pasos, values=nombres, variable=self.var_ia_pasos, command=lambda _v: self._mostrar_pasos()
+        ).pack(side="right")
+        self.lbl_estado_ia = ctk.CTkLabel(
+            self.marco_pasos, text="", text_color="white", corner_radius=6, font=ctk.CTkFont(weight="bold")
+        )
+        self.lbl_estado_ia.grid(row=1, column=0, sticky="w", padx=14, pady=(4, 2))
+        self.lbl_atajo = ctk.CTkLabel(self.marco_pasos, text="", text_color=GRIS, anchor="w", justify="left", wraplength=780)
+        self.lista_pasos = ctk.CTkFrame(self.marco_pasos, fg_color="transparent")
+        self.lista_pasos.grid(row=3, column=0, sticky="ew", padx=10, pady=(4, 0))
+        self.lista_pasos.grid_columnconfigure(1, weight=1)
+        botones_pasos = ctk.CTkFrame(self.marco_pasos, fg_color="transparent")
+        botones_pasos.grid(row=4, column=0, sticky="w", padx=14, pady=(8, 14))
+        self.btn_copiar = ctk.CTkButton(botones_pasos, text="Copiar primer mensaje", width=190, command=self._copiar_mensaje)
+        self.btn_copiar.pack(side="left", padx=(0, 8))
+        self.btn_abrir_ia = ctk.CTkButton(
+            botones_pasos, text="Abrir la IA ↗", width=150, fg_color="transparent", border_width=1,
+            text_color=("gray10", "gray90"), command=lambda: self.ins and self.ins.url and webbrowser.open(self.ins.url),
+        )
+        self.btn_abrir_ia.pack(side="left", padx=8)
+
         # Acción: fija abajo, fuera de la zona con desplazamiento, para que siempre se vea
         self.marco_acc = ctk.CTkFrame(self, fg_color="transparent")
         self.marco_acc.grid_columnconfigure(0, weight=1)
@@ -278,7 +308,7 @@ class App(ctk.CTk, _BASE_DND):
         self.resultado = None
         self.carpeta_salida = ruta.parent
         self.lbl_zona.configure(text=f"Revisando «{ruta.name}»…")
-        for w in (self.marco_diag, self.marco_opc, self.marco_acc):
+        for w in (self.marco_diag, self.marco_opc, self.marco_acc, self.marco_pasos):
             w.grid_remove()
         self._hilo(self._trabajo_diagnostico, ruta)
 
@@ -423,8 +453,48 @@ class App(ctk.CTk, _BASE_DND):
         self._fin_trabajo()
         self.barra.set(1)
         partes = f"{len(res.partes)} partes" if len(res.partes) > 1 else "un solo archivo de texto"
-        self.lbl_estado.configure(text=f"Listo: {res.carpeta}\nTexto en {partes}. Abre la guía de uso para saber qué subir a cada IA.")
+        self.lbl_estado.configure(text=f"Listo: {res.carpeta}\nTexto en {partes}. Arriba están los pasos para subirlo a la IA.")
         self.marco_fin.grid(row=3, column=0, sticky="w", pady=(4, 4))
+        self.var_ia_pasos.set(self.var_ia.get())  # empieza por la IA principal
+        self._mostrar_pasos()
+        self.marco_pasos.grid(row=4, column=0, sticky="ew", padx=12, pady=(0, 12))
+        self.after(150, lambda: self.cuerpo._parent_canvas.yview_moveto(1.0))
+
+    def _mostrar_pasos(self):
+        if self.resultado is None:
+            return
+        nombre = self.var_ia_pasos.get()
+        clave = next((k for k, v in self.ias.items() if v == nombre), "claude")
+        self.ins = ins = instrucciones_de_resultado(self.resultado, clave, self.limites)
+        veredicto = next((v for v in self.resultado.veredictos if v.ia == clave), None)
+        if veredicto is not None:
+            self.lbl_estado_ia.configure(text=f"  {ins.nombre}: {veredicto.etiqueta}  ", fg_color=COLORES[veredicto.estado])
+        if ins.atajo:
+            self.lbl_atajo.configure(text=ins.atajo)
+            self.lbl_atajo.grid(row=2, column=0, sticky="ew", padx=14, pady=(2, 2))
+        else:
+            self.lbl_atajo.grid_remove()
+        for w in self.lista_pasos.winfo_children():
+            w.destroy()
+        for i, paso in enumerate(ins.pasos, 1):
+            ctk.CTkLabel(
+                self.lista_pasos, text=str(i), width=26, height=26, corner_radius=13, fg_color=COLORES["dividir"],
+                text_color="white", font=ctk.CTkFont(weight="bold"),
+            ).grid(row=i, column=0, sticky="n", padx=(4, 10), pady=4)
+            ctk.CTkLabel(self.lista_pasos, text=paso, anchor="w", justify="left", wraplength=740).grid(
+                row=i, column=1, sticky="ew", pady=4
+            )
+        self.btn_copiar.configure(text="Copiar primer mensaje", state="normal" if ins.mensaje else "disabled")
+        self.btn_abrir_ia.configure(text=f"Abrir {ins.nombre} ↗")
+
+    def _copiar_mensaje(self):
+        if not self.ins or not self.ins.mensaje:
+            return
+        self.clipboard_clear()
+        self.clipboard_append(self.ins.mensaje)
+        self.update()
+        self.btn_copiar.configure(text="¡Copiado! Pégalo en la IA")
+        self.after(2500, lambda: self.btn_copiar.configure(text="Copiar primer mensaje"))
 
     def _msg_cancelado(self):
         self._fin_trabajo()
@@ -507,6 +577,7 @@ class App(ctk.CTk, _BASE_DND):
         self.lbl_estado.configure(text="Empezando…")
         self.lbl_estado.grid(row=2, column=0, sticky="ew", padx=14, pady=4)
         self.marco_fin.grid_remove()
+        self.marco_pasos.grid_remove()
         self._hilo(self._trabajo_desarmar, opciones, descargar)
 
     def _fin_trabajo(self):

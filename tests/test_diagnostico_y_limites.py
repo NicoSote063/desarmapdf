@@ -87,3 +87,16 @@ def test_comparar_tokens_cuenta_las_imagenes_de_claude():
     assert "veces más" in corto  # texto ~27.000 + 59 páginas x 1.568 tokens de imagen
     largo = comparar_tokens(_diag_falso(150, chars_por_pagina=1650), cargar_limites())
     assert "solo lee el texto" in largo
+
+
+def test_pasos_con_partes_cuando_el_texto_no_cabe(tmp_path):
+    from desarmapdf.instrucciones import instrucciones
+
+    limites = cargar_limites()
+    d = _diag_falso(500, chars_por_pagina=3000)  # ~416.700 tokens: no cabe en una conversación de Claude
+    v = next(x for x in evaluar(d, limites) if x.ia == "claude")
+    partes = [f"partes/parte_{i:02d}_de_06_p.md" for i in range(1, 7)]
+    ins = instrucciones("claude", d, v, partes, [], "md", tmp_path, limites)
+    texto = " ".join(ins.pasos)
+    assert "solo la parte que corresponde" in texto and "parte_01_de_06" in texto and "son 6" in texto
+    assert not ins.atajo

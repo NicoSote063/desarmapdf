@@ -97,3 +97,30 @@ def test_escaneado_con_ocr(pdfs, tmp_path):
     texto = (res.carpeta / f"{COMPLETO}.md").read_text(encoding="utf-8")
     assert "Acta de reunión número 2" in texto
     assert "OCR" in texto
+
+
+def test_pasos_para_claude_nombran_los_archivos(informe):
+    from desarmapdf.instrucciones import instrucciones_de_resultado
+    from desarmapdf.limites import cargar_limites
+
+    ins = instrucciones_de_resultado(informe, "claude", cargar_limites())
+    texto = " ".join(ins.pasos)
+    assert f"{LEEME}.md" in texto and f"{COMPLETO}.md" in texto  # el texto cabe entero en Claude
+    assert "tablas/tablas.xlsx" in texto
+    assert ins.atajo  # el PDF de prueba también sube tal cual
+    assert ins.url.startswith("https://claude.ai")
+    assert LEEME in ins.mensaje
+
+
+def test_pasos_para_notebooklm_usan_las_partes(informe):
+    from desarmapdf.instrucciones import instrucciones_de_resultado
+    from desarmapdf.limites import cargar_limites
+
+    ins = instrucciones_de_resultado(informe, "notebooklm", cargar_limites())
+    assert f"los {len(informe.partes)} archivos de la carpeta partes/" in " ".join(ins.pasos)
+
+
+def test_guia_tiene_paso_a_paso(informe):
+    guia = (informe.carpeta / GUIA).read_text(encoding="utf-8")
+    assert "**Paso a paso:**" in guia
+    assert "1. Abre Claude" in guia

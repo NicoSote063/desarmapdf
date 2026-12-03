@@ -29,7 +29,9 @@ DesarmaPDF calcula todo eso por IA y genera lo necesario para que no se pierda n
    - Si Windows muestra «Windows protegió su PC»: **Más información → Ejecutar de todas formas**
      (el programa no está firmado digitalmente).
 3. Arrastra un PDF a la ventana (o haz clic para elegirlo), revisa el diagnóstico y pulsa **Desarmar PDF**.
-4. Abre `GUIA_DE_USO.md` en la carpeta generada: dice qué subir a cada IA.
+4. Al terminar, abajo aparece **«Qué hacer ahora con la carpeta»**: elige la IA y sigue los pasos (qué archivos
+   adjuntar, con sus nombres reales). El botón **Copiar primer mensaje** te da el texto para pegar en la IA.
+   Los mismos pasos quedan en `GUIA_DE_USO.md`, dentro de la carpeta generada.
 
 El programa avisa cuando hay una versión nueva y descarga solo los límites actualizados de las IAs.
 

@@ -16,10 +16,9 @@ from . import MARCA, NOMBRE, __version__
 from .diagnostico import Diagnostico, diagnosticar
 from .extraccion import OpcionesExtraccion, PaginaExtraida, extraer
 from .limites import Veredicto, _fmt, cargar_limites, comparar_tokens, evaluar, tokens_por_parte
+from .instrucciones import COMPLETO, LEEME, instrucciones
 from .partes import Parte, crear_partes, dividir, inicios_de_capitulo
 
-LEEME = "00_LEEME_PARA_LA_IA"
-COMPLETO = "01_documento_completo"
 GUIA = "GUIA_DE_USO.md"
 
 
@@ -259,17 +258,23 @@ def _guia(carpeta, diag, veredictos, partes, pdf_partes, ext, limites, fecha, ma
         f"- {comparar_tokens(diag, limites)}",
         f"- {_linea_partes(diag, partes, maximo)}",
         "",
-        "## ¿Se puede subir el PDF tal cual?",
+        "## ¿Qué subir a cada IA?",
         "",
     ]
+    nombres_partes = [f"partes/{_nombre_parte(pt, len(partes), ext)}" for pt in partes] if len(partes) > 1 else []
+    tokens = sum(pt.peso for pt in partes)
     simbolos = {"ok": "✅", "parcial": "⚠️", "dividir": "✂️", "no": "❌"}
     for v in veredictos:
         L.append(f"### {simbolos.get(v.estado, '')} {v.nombre}: {v.etiqueta}")
         L.append("")
         L += [f"- {m}" for m in v.motivos]
         L.append("")
-        L.append("**Qué subir:**")
-        L += [f"- {q}" for q in v.que_subir]
+        ins = instrucciones(v.ia, diag, v, nombres_partes, pdf_partes, ext, carpeta, limites, tokens)
+        L.append("**Paso a paso:**")
+        L.append("")
+        if ins.atajo:
+            L += [f"> {ins.atajo}", ""]
+        L += [f"{i}. {paso}" for i, paso in enumerate(ins.pasos, 1)]
         L.append("")
     L += [
         "## Archivos de esta carpeta",

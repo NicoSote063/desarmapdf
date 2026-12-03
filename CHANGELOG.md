@@ -2,6 +2,15 @@
 
 Cada sección `## vX.Y.Z` se usa como nota de la versión al publicarla en GitHub Releases.
 
+## v0.1.3 — 2026-12-03
+
+- **«Qué hacer ahora con la carpeta».** Al terminar de desarmar, la ventana muestra los pasos para subir el
+  paquete a la IA que elijas (Claude, ChatGPT, Gemini o NotebookLM), con los nombres reales de tus archivos:
+  si basta el texto completo o hay que usar partes, cuándo adjuntar imágenes o tablas, y si el PDF original ya
+  sirve tal cual. Incluye botones para copiar el primer mensaje sugerido y abrir la IA.
+- La guía de uso y la línea de comandos muestran esos mismos pasos.
+- **Ícono con la insignia de Sotelo Industries** en la esquina, igual que en Cabina DC-9.
+
 ## v0.1.2 — 2026-12-03
 
 - **Pantalla de carga** con el logo de Sotelo Industries mientras el programa arranca, en lugar de
